@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const pricePlanSchema = new mongoose.Schema({
   stripePriceId: { type: String, required: true, unique: true },
@@ -8,8 +8,8 @@ const pricePlanSchema = new mongoose.Schema({
   lookup_key: String,
   description: String,
   features: [String],
-  stripe:Object,
+  stripe: Object,
   active: { type: Boolean, default: true },
 });
 
-module.exports = mongoose.model('PricePlan', pricePlanSchema);
+export default mongoose.model('PricePlan', pricePlanSchema);

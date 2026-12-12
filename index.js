@@ -1,12 +1,12 @@
-require('dotenv').config();
-const express = require('express');
-const Stripe = require('stripe');
-const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-const mongoose = require('mongoose');
+import express from 'express';
+import Stripe from 'stripe';
+import mongoose from 'mongoose';
+import Product from './models/Products.js';
+import PricePlan from './models/PricePlan.js';
+import Subscription from './models/Subscription.js';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
-const Product = require('./models/Products');
-const PricePlan = require('./models/PricePlan');
-const Subscription = require('./models/Subscription');
 
 // Use raw body for webhook verification
 app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
@@ -53,10 +53,24 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
 
 app.use(express.json());
 
+// ❤️ Health check
+app.get('/health', (req, res) => {
+  const isDbConnected = mongoose.connection.readyState === 1;
+  res.status(isDbConnected ? 200 : 503).json({
+    status: isDbConnected ? 'ok' : 'degraded',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    database: isDbConnected ? 'connected' : 'disconnected',
+  });
+});
+
 const PRODUCT_NAME = process.env.PRODUCT_NAME;
 let productId = null;
 
-mongoose.connect('mongodb://localhost:27017/stripe-api')
+const PORT = process.env.PORT || 3000;
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/stripe-api';
+
+mongoose.connect(MONGODB_URI);
 
 // 🔄 Ensure product exists on startup
 async function ensureProductExists() {
@@ -250,7 +264,7 @@ app.post('/create-subscription-session', async (req, res) => {
 });
 
 // 🔃 Start server
-app.listen(3000, async () => {
+app.listen(PORT, async () => {
   await ensureProductExists();
-  console.log('🚀 Server running on http://localhost:3000');
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
